@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quel modèle ChatGPT pour cette tâche ?</title>
+<style>
+:root { color-scheme: light; --paper:#f4f3ed; --white:#fffefa; --ink:#192a25; --muted:#465953; --accent:#17694e; --line:#cad3cb; --pale:#e4f2e9; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.55 system-ui,sans-serif; }
+main { width:min(100% - 2rem, 55rem); margin:clamp(1.5rem,5vw,4rem) auto; }
+header { border-top:5px solid var(--accent); padding-top:1.5rem; }
+h1,h2,p { margin:0 0 .8rem; }
+h1 { font-family:Georgia,serif; font-size:clamp(2rem,6vw,4rem); line-height:1.06; letter-spacing:-.035em; max-width:15ch; }
+h2 { font-size:clamp(1.35rem,3vw,1.8rem); line-height:1.25; }
+h3 { margin:.6rem 0; }
+.kicker { color:var(--accent); font-weight:750; font-size:.86rem; }
+header p { max-width:65ch; }
+details { margin:1.3rem 0; border:1px solid var(--line); border-radius:.75rem; background:var(--white); padding:.75rem 1rem; }
+summary { cursor:pointer; font-weight:700; }
+dt { font-weight:700; }
+dd { margin:0 0 .7rem; }
+a { color:var(--accent); }
+.tracker { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem 1rem; font-weight:650; }
+progress { width:100%; height:.6rem; accent-color:var(--accent); margin:.5rem 0 1rem; display:block; }
+#stage { border:1px solid var(--line); border-radius:1rem; background:var(--white); padding:clamp(1rem,4vw,2rem); }
+#choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.65rem; margin:1rem 0; }
+button { font:inherit; font-weight:680; border:1px solid var(--line); border-radius:.6rem; padding:.7rem 1rem; min-height:44px; cursor:pointer; color:var(--ink); background:var(--white); }
+#choices button { text-align:left; }
+button:enabled:hover { background:var(--pale); border-color:var(--accent); }
+button:disabled { cursor:default; }
+button.chosen { border:2px solid currentColor; }
+button.correct { background:var(--pale); color:#12563f; }
+button.partial { background:#fff0d4; color:#644007; }
+button.incorrect { background:#fce8e4; color:#782c26; }
+button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+button.primary:hover { background:#10543e; color:#fff; }
+:focus-visible { outline:3px solid #86581c; outline-offset:3px; }
+#feedback:not(:empty) { padding:1rem; border-left:4px solid var(--accent); background:#edf3ee; margin:1rem 0; }
+#feedback p:last-child { margin-bottom:0; }
+#chain { padding-left:1.4rem; color:var(--muted); }
+#review li { margin-bottom:.75rem; }
+footer { margin-top:1.3rem; font-size:.88rem; color:var(--muted); }
+footer ul { padding-left:1.25rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">Akyos Formation · Atelier ChatGPT</p>
+<h1>Quel modèle ChatGPT pour cette tâche&nbsp;?</h1>
+<p>Choisis entre Astra, Sol, Terra et Luna, puis enchaîne les modèles dans quatre dossiers professionnels. Le quiz prend le sélecteur de ChatGPT Work comme repère.</p>
+<p>Choix recommandé = 1 point. Alternative défendable = ½ point.</p>
+</header>
+<details>
+<summary>Repères sur les quatre modèles et les niveaux de réflexion</summary>
+<dl>
+<dt>Astra · GPT‑6.3</dt><dd>Pour les dossiers complexes qui demandent de croiser des sources, d’arbitrer entre plusieurs contraintes ou de produire un livrable élaboré. GPT‑6.3 Astra est en cours de déploiement.</dd>
+<dt>Sol · GPT‑6.2</dt><dd>Le choix polyvalent pour rédiger, synthétiser, structurer et mener un travail courant en plusieurs étapes.</dd>
+<dt>Terra · GPT‑6.1</dt><dd>À privilégier quand il faut surtout interpréter une capture, lire une interface ou naviguer dans une application.</dd>
+<dt>Luna · GPT‑6</dt><dd>Pour les opérations simples, fréquentes et bien délimitées, comme trier des demandes ou appliquer un gabarit.</dd>
+</dl>
+<p><strong>Dans Work et Codex</strong>, ces noms peuvent apparaître dans le sélecteur selon le forfait et l’espace de travail. Le quiz suppose que les quatre modèles sont disponibles.</p>
+<p><strong>Dans Chat</strong>, Instantané, Moyen, Élevé et Très élevé correspondent à des réglages de réflexion. Lorsque « Dernière version » pointe vers GPT‑6.2, ces réglages utilisent Sol, selon les options disponibles. GPT‑6 Pro s’appuie sur GPT‑6 Astra. Sur Gratuit et Go, GPT‑5.6 Luna alimente aussi l’option Réfléchir.</p>
+</details>
+<div class="tracker"><span id="part"></span><span id="score"></span></div>
+<progress id="progress" max="21" value="0" aria-label="Questions traitées"></progress>
+<section id="stage" aria-labelledby="question">
+<h2 id="question" tabindex="-1"></h2>
+<p id="task" hidden></p>
+<ol id="chain" aria-label="Choix déjà faits dans ce dossier" hidden></ol>
+<div id="choices" role="group" aria-labelledby="question" aria-describedby="task"></div>
+<div id="feedback" aria-live="polite"></div>
+<div id="review" hidden></div>
+<button id="next" class="primary" type="button" hidden>Suivant</button>
+</section>
+<noscript>Active JavaScript dans ton navigateur pour faire le quiz.</noscript>
+<footer>
+<p>Repères vérifiés le 13 décembre 2026 auprès du centre d’aide OpenAI.</p>
+<ul>
+<li><a href="https://help.openai.com/fr-fr/articles/20001354-choosing-a-model-in-chatgpt">Choisir un modèle et un niveau de réflexion</a></li>
+<li><a href="https://developers.openai.com/api/docs/guides/model-selection">Guide de sélection des modèles</a> · <a href="https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex">Modèles disponibles dans Work et Codex</a></li>
+<li><a href="https://akyos-formation.github.io/formation-claude/quiz-choisir-son-modele.html">Atelier Claude d’origine</a></li>
+</ul>
+</footer>
+</main>
+<script>
+const labels = {
+  astra: 'Astra',
+  sol: 'Sol',
+  terra: 'Terra',
+  luna: 'Luna'
+};
+
+const standalone = [
+  { task:'Répartir 300 objets d’e-mails déjà exportés selon quatre catégories bien définies.',
+    ideal:'luna', partial:'sol',
+    why:'Luna convient à un classement répétitif. Sol se défend si beaucoup d’objets cumulent plusieurs motifs. Dans les deux cas, vérifie un échantillon.' },
+  { task:'Transformer des notes de réunion désordonnées en compte rendu avec décisions, responsables et échéances.',
+    ideal:'sol',
+    why:'Sol convient pour organiser l’information et faire ressortir les éléments manquants. Demande-lui de signaler les responsables et les dates qui restent à confirmer.' },
+  { task:'Extraire le nom du fournisseur, la date et le montant de factures déjà transcrites dans un format standard.',
+    ideal:'luna', partial:'sol',
+    why:'Luna convient à l’extraction des mêmes champs sur des entrées homogènes. Sol se défend si la structure varie sensiblement selon les factures.' },
+  { task:'Comparer deux captures d’une application métier et repérer le menu qui a changé de place.',
+    ideal:'terra', partial:'sol',
+    why:'Terra est adapté à la lecture visuelle de l’interface et à la localisation de ses éléments. Sol peut suffire si le changement est net.' },
+  { task:'Construire un programme de formation de deux jours à partir d’un brief qui précise le public, la durée et les objectifs.',
+    ideal:'sol', partial:'luna',
+    why:'Sol aide à relier objectifs, exercices et évaluation. Luna peut préparer une première trame si un gabarit pédagogique donne déjà la progression.' },
+  { task:'Proposer trois formulations plus directes pour l’accroche d’un e-mail, en conservant le message.',
+    ideal:'luna', partial:'sol',
+    why:'Luna suffit pour cette reformulation courte. Sol se défend si tu dois arbitrer entre plusieurs contraintes éditoriales.' },
+  { task:'Examiner des captures d’un back-office et indiquer la procédure pour exporter un rapport.',
+    ideal:'terra', partial:'sol',
+    why:'Terra convient pour identifier les commandes visibles et reconstituer le parcours. Sol se défend si les captures contiennent des libellés explicites.' },
+  { task:'Proposer une stratégie commerciale à partir de trois études qui se contredisent, avec scénarios, hypothèses et risques.',
+    ideal:'astra', partial:'sol',
+    why:'Astra convient pour confronter les méthodes et évaluer les implications de chaque hypothèse. Sol peut servir si tu conduis l’analyse en plusieurs passes.' },
+  { task:'Reprendre un tableau de capacité pédagogique dont les hypothèses interagissent. Sol bloque encore après vérification des chiffres et découpage du problème.',
+    ideal:'astra',
+    why:'Astra est le choix adapté pour reprendre ce raisonnement complexe. Demande-lui d’expliciter chaque hypothèse et compare les résultats aux calculs de référence.' },
+  { task:'À partir de notes et de références déjà réunies, produire un document de travail avec un plan, une version rédigée et une liste de points à vérifier.',
+    ideal:'sol', partial:'astra',
+    why:'Sol convient à cette production en plusieurs étapes à partir d’un dossier cadré. Astra se défend si les références imposent des arbitrages difficiles.' }
+];
+
+const dossiers = [
+  { title:'Présenter 400 avis clients au comité de direction', steps:[
+    { task:'Attribuer à chaque avis exporté un thème parmi une liste fournie et signaler les cas ambigus.',
+      ideal:'luna', partial:'sol',
+      why:'Luna est adapté à un tri répété suivant la même grille. Sol se défend si de nombreux avis abordent plusieurs thèmes à la fois.' },
+    { task:'À partir du classement et de quelques verbatims validés, résumer les tendances en une page.',
+      ideal:'sol', partial:'astra',
+      why:'Sol suffit pour hiérarchiser les tendances et les illustrer. Astra devient pertinent si les tendances s’opposent fortement selon les segments.' },
+    { task:'Comparer trois actions possibles en tenant compte des délais, du budget et d’effets différents selon les catégories de clients.',
+      ideal:'astra', partial:'sol',
+      why:'Astra est un bon choix pour rendre les compromis explicites. Sol se défend si l’équipe a déjà préparé une matrice de décision et délimité les arbitrages.' }
+  ]},
+  { title:'Préparer une réponse à un appel d’offres', steps:[
+    { task:'Relever dans le cahier des charges les attentes, les critères et les dates, avec les pages correspondantes.',
+      ideal:'sol', partial:'astra',
+      why:'Sol convient pour construire un tableau de repérage. Astra peut aider quand les annexes se renvoient les unes aux autres. Vérifie les échéances dans le document.' },
+    { task:'Croiser les critères de notation, les contraintes du règlement et les capacités de l’équipe pour bâtir une stratégie sur plusieurs lots.',
+      ideal:'astra', partial:'sol',
+      why:'Astra est adapté aux dépendances entre les lots et aux arbitrages de moyens. Sol se défend si tu analyses chaque lot séparément avant de les rapprocher.' },
+    { task:'Uniformiser la présentation de 15 fiches déjà validées à l’aide d’un gabarit précis.',
+      ideal:'luna', partial:'sol',
+      why:'Luna convient pour cette mise en forme répétitive. Sol se défend si les fiches sont hétérogènes et nécessitent une réécriture.' }
+  ]},
+  { title:'Préparer une proposition commerciale pour la refonte d’un site', steps:[
+    { task:'À partir de captures du site et de son back-office, repérer les différences de navigation et localiser les commandes utilisées dans le parcours actuel.',
+      ideal:'terra', partial:'sol',
+      why:'Terra convient car l’étape repose sur la lecture de l’interface. Sol se défend si les captures sont annotées et si le parcours est déjà décrit.' },
+    { task:'Comparer deux scénarios de refonte et rédiger une proposition qui articule l’accessibilité, la migration des contenus, le budget et les délais.',
+      ideal:'astra', partial:'sol',
+      why:'Astra aide à rendre cohérents les compromis techniques et commerciaux. Sol peut prendre le relais si les arbitrages et le chiffrage sont déjà validés.' }
+  ]},
+  { title:'Décider s’il faut explorer un marché émergent', steps:[
+    { task:'Préparer une grille de lecture, puis résumer les résultats de plusieurs sources déjà réunies dans un dossier.',
+      ideal:'sol', partial:'astra',
+      why:'Sol convient pour structurer et synthétiser ce dossier. Si les sources restent à trouver, l’accès à un outil de recherche devient un choix supplémentaire.' },
+    { task:'Comparer les écrans de trois portails sectoriels pour indiquer où trouver les séries de données et quels filtres appliquer.',
+      ideal:'terra', partial:'sol',
+      why:'Terra convient à la lecture des interfaces et au repérage des filtres. Sol se défend si les portails fournissent une documentation textuelle claire.' },
+    { task:'Deux estimations du marché divergent malgré la vérification des sources. Croiser leurs méthodes et tester les hypothèses avant de recommander une décision.',
+      ideal:'astra', partial:'sol',
+      why:'Astra est adapté à l’examen des hypothèses et des incertitudes imbriquées. Sol se défend pour une première analyse découpée par source et par hypothèse.' }
+  ]}
+];
+
+const questions = [
+  ...standalone,
+  ...dossiers.flatMap((dossier, dossierIndex) =>
+    dossier.steps.map((question, stepIndex) => ({ ...question, dossier, dossierIndex, stepIndex }))
+  )
+];
+const format = new Intl.NumberFormat('fr-FR');
+const elements = Object.fromEntries(
+  ['part','score','progress','question','task','chain','choices','feedback','review','next']
+    .map(id => [id, document.getElementById(id)])
+);
+let index = 0;
+const answers = [];
+
+function pointsFor(question, option) {
+  if (option === question.ideal) return 1;
+  return option === question.partial ? 0.5 : 0;
+}
+
+function total(results) {
+  return format.format(results.reduce((sum, answer) => sum + answer.points, 0));
+}
+
+function updateScore() {
+  elements.score.textContent = 'Score ' + total(answers) + ' / ' + questions.length;
+  elements.progress.value = answers.length;
+}
+
+function renderQuestion() {
+  updateScore();
+  const question = questions[index];
+  const inDossier = Boolean(question.dossier);
+  elements.part.textContent = inDossier
+    ? 'Partie 2 · Dossier ' + (question.dossierIndex + 1) + ' / ' + dossiers.length +
+      ' · Étape ' + (question.stepIndex + 1) + ' / ' + question.dossier.steps.length
+    : 'Partie 1 · Tâche ' + (index + 1) + ' / ' + standalone.length;
+  elements.question.textContent = inDossier ? question.dossier.title : question.task;
+  elements.task.hidden = !inDossier;
+  elements.task.textContent = inDossier ? question.task : '';
+  elements.chain.replaceChildren();
+  elements.chain.hidden = !inDossier || question.stepIndex === 0;
+  if (inDossier) {
+    for (const previous of answers.slice(index - question.stepIndex, index)) {
+      const item = document.createElement('li');
+      item.textContent = 'Ton choix : ' + labels[previous.option];
+      elements.chain.append(item);
+    }
+  }
+  elements.feedback.replaceChildren();
+  elements.review.hidden = true;
+  elements.next.hidden = true;
+  elements.choices.replaceChildren();
+  for (const option of Object.keys(labels)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = labels[option];
+    button.dataset.option = option;
+    button.addEventListener('click', () => answer(question, option, button));
+    elements.choices.append(button);
+  }
+}
+
+function answer(question, option, selected) {
+  if (answers.length !== index) return;
+  const points = pointsFor(question, option);
+  answers.push({question, option, points});
+  updateScore();
+  for (const button of elements.choices.children) {
+    button.disabled = true;
+    if (button.dataset.option === question.ideal) button.classList.add('correct');
+  }
+  selected.classList.add('chosen', points === 1 ? 'correct' : points ? 'partial' : 'incorrect');
+  const verdict = document.createElement('strong');
+  verdict.textContent = points === 1 ? 'Choix recommandé · 1 point' :
+    (points ? 'Alternative défendable · ½ point' : 'Autre approche à privilégier · 0 point') +
+    ' — ' + labels[question.ideal];
+  const explanation = document.createElement('p');
+  explanation.textContent = question.why;
+  elements.feedback.append(verdict, explanation);
+  elements.next.textContent = index === standalone.length - 1 ? 'Passer aux dossiers' :
+    index === questions.length - 1 ? 'Voir le bilan' : 'Suivant';
+  elements.next.hidden = false;
+  elements.next.focus();
+}
+
+function renderResults() {
+  elements.part.textContent = 'Quiz terminé';
+  elements.question.textContent = 'Ton bilan';
+  elements.choices.replaceChildren();
+  elements.chain.hidden = true;
+  elements.task.hidden = false;
+  elements.task.textContent = 'Partie 1 : ' + total(answers.slice(0, standalone.length)) + ' / ' + standalone.length +
+    ' · Partie 2 : ' + total(answers.slice(standalone.length)) + ' / ' + (questions.length - standalone.length);
+  elements.feedback.textContent = 'Pars de Sol pour le travail courant. Choisis Luna pour un traitement répétitif, Terra pour lire ou manipuler une interface et Astra pour les arbitrages complexes. Sur un même dossier, change de modèle lorsque la nature de l’étape change.';
+  elements.review.replaceChildren();
+  const title = document.createElement('h3');
+  const missed = answers.filter(result => result.points < 1);
+  title.textContent = missed.length ? 'Choix à revoir' : 'Tous les choix recommandés ont été trouvés.';
+  elements.review.append(title);
+  if (missed.length) {
+    const list = document.createElement('ol');
+    for (const {question, option} of missed) {
+      const item = document.createElement('li');
+      const detail = document.createElement('p');
+      item.textContent = question.task;
+      detail.textContent = 'Ton choix : ' + labels[option] + ' · Choix recommandé : ' +
+        labels[question.ideal] + '. ' + question.why;
+      item.append(detail);
+      list.append(item);
+    }
+    elements.review.append(list);
+  }
+  elements.review.hidden = false;
+  elements.next.textContent = 'Recommencer';
+  elements.next.hidden = false;
+}
+
+elements.next.addEventListener('click', () => {
+  if (index === questions.length) {
+    index = 0;
+    answers.length = 0;
+  } else {
+    index += 1;
+  }
+  if (index === questions.length) renderResults();
+  else renderQuestion();
+  elements.question.focus();
+});
+
+renderQuestion();
+</script>
+</body>
+</html>
